@@ -1,0 +1,27 @@
+# Kubernetes version
+kubernetes_version: "1.31.6"
+
+# Container Runtime
+container_runtime: containerd
+
+# Kubernetes NW Config
+# 파드 네트워크는 호스트 네트워크 대역과 겹치면 안된다.
+pod_network_cidr: "192.168.160.0/24"
+service_cidr: "10.96.0.0/12"
+
+# CNI plugin
+network_plugin: calico
+
+# Set LoadBalanver Config
+# used by flag-value '--control-plane-endpoint'
+control_plane_endpoint: "192.168.0.96:6443"
+
+# kube-apiserver advertise address
+apiserver_advertise_address: "192.168.0.71"
+
+# kubeconfig path
+kubeconfig_path: "{{ ansible_env.HOME}}/.kube.config"
+
+# RHEL configure
+selinux_state: permissive # enforcing, permissive, disabled
+firewalld_enabled: false

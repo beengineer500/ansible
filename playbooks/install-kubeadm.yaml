@@ -1,0 +1,83 @@
+---
+- name: Setup kubernetes on all nodes
+  hosts: kubeadm-cluster
+  tasks:
+    # 1. Disable Swap
+    - name: Disable swap
+      shell: swapoff
+
+    - name: Remove swaop on /etc/fstab
+      regexp: '^([^#].*?\sswap\s+.*)$'
+      replace: '# \1'
+
+    # 2. Set SELinux to permissive
+    - name: Set SELinux to permissive
+      selinux:
+        policy: targeted
+        state: "{{ selinux_state }}"
+   
+    - name: Set SELinux permissive in config file
+      lineinfile:
+        path: /etc/selinux/config
+        regexp: '^SELINUX='
+        line: 'SELINUX={{ selinux_state }}'
+    
+   # 3. Install required packages
+    - name: Install required packages
+      dnf:
+        name:
+          - curl
+          - wget
+        state: present
+        update_cache: yes
+    
+    # 4. Load Kernel Modules
+    - name: Create k8s modules configuration file
+      copy:
+        dest: /etc/modules-load.d/k8s.conf
+        content: |
+          overlay
+          br_netfilter
+    
+    - name: Load kernel modules
+      modprobe:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - overlay
+        - br_netfilter
+    
+    # 5. Configure sysctl parametes
+    - name: Create k8s sysctl configuration file
+      copy:
+        dest: /etc/sysctl.d/k8s.conf
+        content: |
+          net.bridge.bridge-nf-call-iptables = 1
+          net.ipv4.ip_forward = 1
+          net.bridge.bridge-nf-call-ip6tables = 1
+    
+    - name: Apply sysctl parameters
+      shell: sysctl --system
+
+    
+    # 6. Configure Firewalld
+    # - name: Configure firewalld on master nodes
+    #   firewalld:
+    #     port: "{{ item }}"
+    #     parameters: yes
+    #     state: enabled
+    #     immediate: yes
+    #   loop:
+    #     - 6443/tcp
+    #     - 2379-2380/tcp
+    #     - 10250/tcp
+    #     - 10251/tcp
+    #     - 10252/tcp
+    #   when:
+    #     - firewalld_enabled
+    #     - "'master' in group_names"
+
+    # 7. Install Containerd
+    - name: Add Containerd repository
+      copy:
+        dest: /etc/yun.repo.d/containerd.repo
